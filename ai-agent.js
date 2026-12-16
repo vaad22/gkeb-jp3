@@ -98,7 +98,7 @@ function registerAiAgent(app, { db, auth }) {
     const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
     const safeHistory = history.filter(item => item && ['user','assistant'].includes(item.role) && typeof item.content === 'string')
       .map(item => ({ role: item.role, content: item.content.slice(0, 2000) }));
-    const input = [...safeHistory, { role: 'user', content: message }];
+    let input = [...safeHistory, { role: 'user', content: message }];
     const userName = String(req.session.user.name || 'Karyawan').slice(0, 80);
     const instructions = [
       'Anda adalah GKEB AI Agent, asisten operasional Divisi Elektrik Jetty Produksi 3 (JP3).',
@@ -141,7 +141,7 @@ function registerAiAgent(app, { db, auth }) {
         response = await fetch('https://api.openai.com/v1/responses', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY },
-          body: JSON.stringify({ model: process.env.OPENAI_MODEL || 'gpt-6.3-astra', instructions, input: [...input, ...data.output, ...outputs], tools, max_output_tokens: 1200, store: false }),
+          body: JSON.stringify({ model: process.env.OPENAI_MODEL || 'gpt-6.3-astra', instructions, input: (input = [...input, ...data.output, ...outputs]), tools, max_output_tokens: 1200, store: false }),
           signal: AbortSignal.timeout(60000)
         });
         if (!response.ok) throw new Error('OpenAI gagal menyelesaikan pemanggilan fungsi.');
