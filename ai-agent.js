@@ -74,9 +74,9 @@ function registerAiAgent(app, { db, auth }) {
       const now = new Date();
       const items = rows.map(row => {
         const p = JSON.parse(row.payload);
-        const dateValue = p.jadwal_selanjutnya || p.jadwal_perawatan_selanjutnya || p.tanggal_maintenance_berikutnya || '';
+        const dateValue = p.waktu_berikutnya || p.jadwal_selanjutnya || p.jadwal_perawatan_selanjutnya || p.tanggal_maintenance_berikutnya || '';
         const date = dateValue ? new Date(dateValue) : null;
-        return { id: row.id, crane: p.nama_crane || p.nama || p.nomor_crane || 'Crane tidak disebutkan', jadwal: dateValue || 'Belum diatur', days_remaining: date && !Number.isNaN(date.getTime()) ? Math.ceil((date - now) / 86400000) : null, technician: p.petugas || p.teknisi || 'Belum ditentukan' };
+        return { id: row.id, crane: p.nama_crane || p.nama || p.nomor_crane || 'Crane tidak disebutkan', lokasi: p.lokasi_crane || '', perawatan_terakhir: p.waktu_sekarang || '', jadwal: dateValue || 'Belum diatur', days_remaining: date && !Number.isNaN(date.getTime()) ? Math.ceil((date - now) / 86400000) : null, status: !date || Number.isNaN(date.getTime()) ? 'Belum diatur' : (date < now ? 'Terlambat / perlu diperiksa' : 'Terjadwal'), technician: p.petugas || p.teknisi || 'Belum ditentukan', jenis_perawatan: p.jenis_perawatan || '' };
       }).sort((a,b) => (a.days_remaining ?? 999999) - (b.days_remaining ?? 999999));
       return { total: items.length, upcoming: items.slice(0, 30) };
     }
