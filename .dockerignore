@@ -1,0 +1,8 @@
+node_modules
+.git
+.github
+.env
+data
+public/uploads
+*.log
+.DS_Store
