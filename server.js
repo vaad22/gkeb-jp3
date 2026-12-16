@@ -38,8 +38,11 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 const roles = ['admin','supervisor','staff'];
 const modules = ['employees','attendance','leave','inventory','warehouse','loans','repairs','motor_service','crane_service','cctv','assets','feedback','holidays','settings'];
 const adminUser = process.env.ADMIN_USER || 'admin';
-const adminPass = process.env.ADMIN_PASSWORD || 'Vaaddarwis22';
 if (!db.prepare('SELECT id FROM users LIMIT 1').get()) {
+  const adminPass = process.env.ADMIN_PASSWORD;
+  if (!adminPass || adminPass.length < 12) {
+    throw new Error('Database belum memiliki akun. Set ADMIN_PASSWORD minimal 12 karakter di file .env sebelum menjalankan aplikasi.');
+  }
   db.prepare('INSERT INTO users(username,password_hash,full_name,role) VALUES(?,?,?,?)')
     .run(adminUser, bcrypt.hashSync(adminPass, 12), 'La Ode Vaad Darwis', 'admin');
   console.log(`Admin awal dibuat: ${adminUser} (atur ADMIN_PASSWORD sebelum dipakai di jaringan)`);
@@ -47,10 +50,14 @@ if (!db.prepare('SELECT id FROM users LIMIT 1').get()) {
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: '12mb' }));
+const sessionSecret = process.env.SESSION_SECRET;
+if (process.env.NODE_ENV === 'production' && (!sessionSecret || sessionSecret.length < 32)) {
+  throw new Error('SESSION_SECRET wajib diisi dengan nilai acak minimal 32 karakter pada mode production.');
+}
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'GANTI-SECRET-INI-SEBELUM-DEPLOY-JP3',
+  secret: sessionSecret || 'development-only-session-secret-change-before-deploy',
   resave: false, saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 8*60*60*1000 }
+  cookie: { httpOnly: true, sameSite: 'lax', secure: process.env.COOKIE_SECURE === 'true', maxAge: 8*60*60*1000 }
 }));
 app.use(express.static(path.join(__dirname, 'public')));
 
