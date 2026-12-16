@@ -204,5 +204,9 @@ app.put('/api/users/:id',allow('admin'),(req,res)=>{
 });
 app.get('/api/audit',allow('admin','supervisor'),(req,res)=>res.json(db.prepare('SELECT a.*,u.full_name FROM audit_logs a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT 250').all()));
 
+// Integrasi GKEB AI Agent (Responses API + fungsi baca database).
+const registerAiAgent = require('./ai-agent');
+registerAiAgent(app, { db, auth });
+
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 app.listen(PORT,()=>console.log(`PENDEKAR JP3 berjalan di http://localhost:${PORT}`));
