@@ -1,0 +1,32 @@
+services:
+  gkeb-jp3:
+    build: .
+    container_name: gkeb-jp3
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      LIBRETRANSLATE_URL: http://libretranslate:5000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+      - ./public/uploads/inventory:/app/public/uploads/inventory
+    depends_on:
+      - libretranslate
+
+  libretranslate:
+    image: libretranslate/libretranslate:latest
+    container_name: gkeb-libretranslate
+    restart: unless-stopped
+    environment:
+      LT_LOAD_ONLY: id,en,zh
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - libretranslate-data:/home/libretranslate/.local/share
+
+volumes:
+  libretranslate-data:
