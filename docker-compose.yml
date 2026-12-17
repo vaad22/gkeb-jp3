@@ -1,0 +1,36 @@
+services:
+  gkeb-jp3:
+    build: .
+    container_name: gkeb-jp3
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      LIBRETRANSLATE_URL: http://libretranslate:5000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+      - ./public/uploads:/app/public/uploads
+    depends_on:
+      libretranslate:
+        condition: service_started
+
+
+  libretranslate:
+    image: libretranslate/libretranslate:v1.8.1
+    container_name: gkeb-jp3-translate
+    restart: unless-stopped
+    environment:
+      HOME: /home/libretranslate
+      LT_THREADS: "1"
+      LT_LOAD_ONLY: id,en,zh
+      LT_UPDATE_MODELS: "false"
+    volumes:
+      - libretranslate_models:/home/libretranslate/.local/share/argos-translate
+    expose:
+      - "5000"
+
+volumes:
+  libretranslate_models:
