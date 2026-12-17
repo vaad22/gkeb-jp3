@@ -38,19 +38,26 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 const roles = ['admin','supervisor','staff'];
 const modules = ['employees','attendance','leave','inventory','warehouse','loans','repairs','motor_service','crane_service','cctv','assets','feedback','holidays','settings'];
 const adminUser = process.env.ADMIN_USER || 'admin';
-const adminPass = process.env.ADMIN_PASSWORD || 'Vaaddarwis22';
+const adminPass = process.env.ADMIN_PASSWORD || '';
 if (!db.prepare('SELECT id FROM users LIMIT 1').get()) {
+  if (adminPass.length < 12 || /ganti|change_me|placeholder/i.test(adminPass)) throw new Error('ADMIN_PASSWORD wajib berupa password kuat minimal 12 karakter saat membuat database baru.');
   db.prepare('INSERT INTO users(username,password_hash,full_name,role) VALUES(?,?,?,?)')
     .run(adminUser, bcrypt.hashSync(adminPass, 12), 'La Ode Vaad Darwis', 'admin');
   console.log(`Admin awal dibuat: ${adminUser} (atur ADMIN_PASSWORD sebelum dipakai di jaringan)`);
 }
 
+const isProduction = process.env.NODE_ENV === 'production';
+const sessionSecret = process.env.SESSION_SECRET || (!isProduction ? crypto.randomBytes(32).toString('hex') : '');
+if (isProduction && (sessionSecret.length < 32 || /ganti|change_me|placeholder/i.test(sessionSecret))) {
+  throw new Error('SESSION_SECRET wajib diatur minimal 32 karakter untuk mode production.');
+}
+
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: '12mb' }));
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'GANTI-SECRET-INI-SEBELUM-DEPLOY-JP3',
+  secret: sessionSecret,
   resave: false, saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 8*60*60*1000 }
+  cookie: { httpOnly: true, sameSite: 'lax', secure: process.env.COOKIE_SECURE === 'true' || (process.env.COOKIE_SECURE !== 'false' && isProduction), maxAge: 8*60*60*1000 }
 }));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -203,6 +210,10 @@ app.put('/api/users/:id',allow('admin'),(req,res)=>{
  log(req,'UPDATE','accounts',Number(req.params.id));res.json({ok:true});
 });
 app.get('/api/audit',allow('admin','supervisor'),(req,res)=>res.json(db.prepare('SELECT a.*,u.full_name FROM audit_logs a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT 250').all()));
+
+// Integrasi GKEB AI Agent (Responses API + fungsi baca database).
+const registerAiAgent = require('./ai-agent');
+registerAiAgent(app, { db, auth });
 
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 app.listen(PORT,()=>console.log(`PENDEKAR JP3 berjalan di http://localhost:${PORT}`));
