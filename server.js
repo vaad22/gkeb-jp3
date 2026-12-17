@@ -40,7 +40,7 @@ const modules = ['employees','attendance','leave','inventory','warehouse','loans
 const adminUser = process.env.ADMIN_USER || 'admin';
 const adminPass = process.env.ADMIN_PASSWORD || '';
 if (!db.prepare('SELECT id FROM users LIMIT 1').get()) {
-  if (adminPass.length < 12) throw new Error('ADMIN_PASSWORD wajib diatur minimal 12 karakter saat membuat database baru.');
+  if (adminPass.length < 12 || /ganti|change_me|placeholder/i.test(adminPass)) throw new Error('ADMIN_PASSWORD wajib berupa password kuat minimal 12 karakter saat membuat database baru.');
   db.prepare('INSERT INTO users(username,password_hash,full_name,role) VALUES(?,?,?,?)')
     .run(adminUser, bcrypt.hashSync(adminPass, 12), 'La Ode Vaad Darwis', 'admin');
   console.log(`Admin awal dibuat: ${adminUser} (atur ADMIN_PASSWORD sebelum dipakai di jaringan)`);
@@ -48,7 +48,7 @@ if (!db.prepare('SELECT id FROM users LIMIT 1').get()) {
 
 const isProduction = process.env.NODE_ENV === 'production';
 const sessionSecret = process.env.SESSION_SECRET || (!isProduction ? crypto.randomBytes(32).toString('hex') : '');
-if (isProduction && sessionSecret.length < 32) {
+if (isProduction && (sessionSecret.length < 32 || /ganti|change_me|placeholder/i.test(sessionSecret))) {
   throw new Error('SESSION_SECRET wajib diatur minimal 32 karakter untuk mode production.');
 }
 
