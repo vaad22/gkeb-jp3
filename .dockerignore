@@ -2,11 +2,12 @@ node_modules
 .git
 .gitignore
 .env
+.env.*
+!.env.example
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
-data/*
-!data/.gitkeep
-public/uploads/inventory/*
-!public/uploads/inventory/.gitkeep
+data
+public/uploads/inventory
 npm-debug.log
+.DS_Store
